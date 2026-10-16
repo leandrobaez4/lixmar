@@ -255,7 +255,6 @@ export default function CategoriesMenu({ variant = 'desktop', onNavigate = () =>
                     </ul>
                   ) : (
                     <div className="categories-menu__empty-children">
-                      <p>Esta categoría no tiene subcategorías.</p>
                       <Link to={buildCategoryHref(activeCategory.id)} onClick={() => setIsOpen(false)}>
                         Explorar {activeCategory.name}
                       </Link>
