@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { fetchProduct, fetchProducts } from '../src/catalog/catalogApi.js'
+import { fetchCategoryFilters, fetchProduct, fetchProducts } from '../src/catalog/catalogApi.js'
 import { accountRequest } from '../src/account/accountApi.js'
 
 const originalFetch = globalThis.fetch
@@ -25,6 +25,25 @@ test('catalog search uses filters and accepts the product contract returned by t
 test('malformed catalog responses fail at the API boundary', async () => {
   globalThis.fetch = async () => jsonResponse({ data: [{ id: 31, title: 'Teléfono', currency: 'ARS' }], total: 1, last_page: 1 })
   await assert.rejects(fetchProducts({ page: 1 }), /formato esperado/)
+})
+
+test('category filters use the public endpoint and preserve backend field codes', async () => {
+  let requestedUrl
+  globalThis.fetch = async (url) => {
+    requestedUrl = url
+    return jsonResponse({ data: [{ id: 3, name: 'Marca', code: 'brand', type: 'select', options: [{ id: 8, value: 'toyota', label: 'Toyota' }] }] })
+  }
+
+  const payload = await fetchCategoryFilters(7)
+
+  assert.match(requestedUrl, /\/api\/v1\/public\/catalog\/categories\/7\/filters$/)
+  assert.equal(payload.data[0].code, 'brand')
+  assert.equal(payload.data[0].options[0].id, 8)
+})
+
+test('malformed category filter metadata is rejected', async () => {
+  globalThis.fetch = async () => jsonResponse({ data: [{ id: 3, name: 'Marca', type: 'select', options: [] }] })
+  await assert.rejects(fetchCategoryFilters(7), /formato esperado/)
 })
 
 test('missing product returns an actionable 404 instead of fictitious data', async () => {
