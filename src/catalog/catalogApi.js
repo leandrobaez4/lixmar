@@ -1,4 +1,4 @@
-async function catalogJson(path, signal) {
+async function catalogJson(path, signal, notFoundMessage = 'Producto no disponible.') {
   const response = await fetch(path, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
@@ -6,7 +6,7 @@ async function catalogJson(path, signal) {
   })
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
-    const message = response.status === 404 ? 'Producto no disponible.'
+    const message = response.status === 404 ? notFoundMessage
       : response.status >= 500 ? 'El catálogo no está disponible. Intentá de nuevo más tarde.'
         : payload.message || 'No se pudo cargar el catálogo.'
     const error = new Error(message)
@@ -36,6 +36,32 @@ export async function fetchProducts(params = {}, signal) {
 export async function fetchCategories(signal) {
   const payload = await catalogJson('/api/v1/public/catalog/categories', signal)
   if (!Array.isArray(payload.data)) throw new Error('La respuesta de categorías no tiene el formato esperado.')
+  return payload
+}
+
+function validCategoryFilter(filter) {
+  return filter && Number.isInteger(Number(filter.id)) && Number(filter.id) > 0
+    && typeof filter.name === 'string' && filter.name.trim() !== ''
+    && typeof filter.code === 'string' && filter.code.trim() !== ''
+    && ['select', 'number', 'boolean'].includes(filter.type)
+    && Array.isArray(filter.options)
+    && filter.options.every((option) => Number.isInteger(Number(option.id))
+      && Number(option.id) > 0 && typeof option.value === 'string')
+}
+
+export async function fetchCategoryFilters(categoryId, signal) {
+  if (!Number.isInteger(Number(categoryId)) || Number(categoryId) < 1) {
+    throw new Error('La categoría no es válida.')
+  }
+
+  const payload = await catalogJson(
+    `/api/v1/public/catalog/categories/${encodeURIComponent(categoryId)}/filters`,
+    signal,
+    'No se encontraron filtros para esta categoría.',
+  )
+  if (!Array.isArray(payload.data) || !payload.data.every(validCategoryFilter)) {
+    throw new Error('Los filtros de la categoría no tienen el formato esperado.')
+  }
   return payload
 }
 

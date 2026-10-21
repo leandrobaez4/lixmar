@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FaArrowDownWideShort, FaFilter, FaMagnifyingGlass, FaSliders } from 'react-icons/fa6'
 import ProductCard from '@/components/ui/ProductCard'
-import { fetchCategories, fetchProducts, productCardProps } from '@/catalog/catalogApi'
+import { fetchCategoryFilters, fetchProducts, productCardProps } from '@/catalog/catalogApi'
 import '@/scss/pages/SearchResultsPage.scss'
-
-function leafCategories(category) {
-  if (!category.children?.length) return [{ id: category.id, name: category.name }]
-  return category.children.flatMap(leafCategories)
-}
 
 export default function SearchResultsPage({ catalogMode = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [categories, setCategories] = useState([])
+  const [categoryFilters, setCategoryFilters] = useState([])
+  const [categoryFiltersLoading, setCategoryFiltersLoading] = useState(false)
+  const [categoryFiltersError, setCategoryFiltersError] = useState('')
   const [results, setResults] = useState([])
   const [total, setTotal] = useState(0)
   const [lastPage, setLastPage] = useState(1)
@@ -27,12 +24,26 @@ export default function SearchResultsPage({ catalogMode = false }) {
   const title = query ? `Resultados para "${query}"` : catalogMode ? 'Todos los productos' : 'Resultados de búsqueda'
 
   useEffect(() => {
+    if (!categoryId) {
+      setCategoryFilters([])
+      setCategoryFiltersError('')
+      setCategoryFiltersLoading(false)
+      return undefined
+    }
+
     const controller = new AbortController()
-    fetchCategories(controller.signal).then((payload) => {
-      if (!controller.signal.aborted) setCategories((payload.data || []).flatMap(leafCategories))
-    }).catch(() => {})
+    setCategoryFilters([])
+    setCategoryFiltersError('')
+    setCategoryFiltersLoading(true)
+    fetchCategoryFilters(categoryId, controller.signal).then((payload) => {
+      if (!controller.signal.aborted) setCategoryFilters(payload.data)
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setCategoryFiltersError(failure.message)
+    }).finally(() => {
+      if (!controller.signal.aborted) setCategoryFiltersLoading(false)
+    })
     return () => controller.abort()
-  }, [])
+  }, [categoryId])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -63,6 +74,29 @@ export default function SearchResultsPage({ catalogMode = false }) {
     setSearchParams(next)
   }
 
+  const updateCategoryAttribute = (code, value) => {
+    const next = new URLSearchParams(searchParams)
+    const key = `attr[${code}]`
+    if (value) next.set(key, value)
+    else next.delete(key)
+    next.delete('page')
+    setSearchParams(next)
+  }
+
+  const applyCategoryNumberFilter = (event, code) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const next = new URLSearchParams(searchParams)
+    for (const bound of ['min', 'max']) {
+      const key = `attr_${bound}[${code}]`
+      const value = String(form.get(bound) || '').trim()
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    next.delete('page')
+    setSearchParams(next)
+  }
+
   const changePage = (nextPage) => {
     const next = new URLSearchParams(searchParams)
     next.set('page', String(nextPage))
@@ -84,18 +118,47 @@ export default function SearchResultsPage({ catalogMode = false }) {
         <section className="lixmar-search__layout">
           <aside className="lixmar-search__filters" aria-label="Filtros de búsqueda">
             <div className="lixmar-search__filters-title"><FaFilter size={14} /><span>Filtros</span></div>
-            <div className="lixmar-search__filter-group">
-              <h2>Categoría</h2>
-              <div className="lixmar-search__category-list">
-                <button type="button" className={`lixmar-search__category${!categoryId ? ' lixmar-search__category--active' : ''}`}
-                  onClick={() => updateFilter('category_id', '')}>Todos</button>
-                {categories.map((category) => (
-                  <button key={category.id} type="button"
-                    className={`lixmar-search__category${categoryId === String(category.id) ? ' lixmar-search__category--active' : ''}`}
-                    onClick={() => updateFilter('category_id', String(category.id))}>{category.name}</button>
-                ))}
+            {categoryId && categoryFiltersLoading && <p role="status">Cargando filtros de esta categoría…</p>}
+            {categoryId && categoryFiltersError && <p role="alert">{categoryFiltersError}</p>}
+            {categoryFilters.map((filter) => (
+              <div className="lixmar-search__filter-group" key={filter.id}>
+                <h2>{filter.name}</h2>
+                {filter.type === 'select' && (
+                  <select
+                    aria-label={filter.name}
+                    value={searchParams.get(`attr[${filter.code}]`) || ''}
+                    onChange={(event) => updateCategoryAttribute(filter.code, event.target.value)}
+                  >
+                    <option value="">Todos</option>
+                    {filter.options.map((option) => (
+                      <option key={option.id} value={String(option.id)}>{option.label || option.value}</option>
+                    ))}
+                  </select>
+                )}
+                {filter.type === 'boolean' && (
+                  <select
+                    aria-label={filter.name}
+                    value={searchParams.get(`attr[${filter.code}]`) || ''}
+                    onChange={(event) => updateCategoryAttribute(filter.code, event.target.value)}
+                  >
+                    <option value="">Todos</option>
+                    <option value="true">Sí</option>
+                    <option value="false">No</option>
+                  </select>
+                )}
+                {filter.type === 'number' && (
+                  <form
+                    key={`${filter.code}-${searchParams.get(`attr_min[${filter.code}]`)}-${searchParams.get(`attr_max[${filter.code}]`)}`}
+                    className="lixmar-search__attribute-range"
+                    onSubmit={(event) => applyCategoryNumberFilter(event, filter.code)}
+                  >
+                    <label>Desde <input type="number" name="min" step="any" defaultValue={searchParams.get(`attr_min[${filter.code}]`) || ''} /></label>
+                    <label>Hasta <input type="number" name="max" step="any" defaultValue={searchParams.get(`attr_max[${filter.code}]`) || ''} /></label>
+                    <button type="submit">Aplicar</button>
+                  </form>
+                )}
               </div>
-            </div>
+            ))}
             <div className="lixmar-search__filter-group">
               <h2>Precio</h2>
               <form key={`${searchParams.get('min_price')}-${searchParams.get('max_price')}`} onSubmit={(event) => {
