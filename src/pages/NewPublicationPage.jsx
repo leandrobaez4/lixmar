@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { FaMagnifyingGlass } from 'react-icons/fa6'
-import { parseStoredJson, publicationCustomValues } from '@/catalog/publicationFields'
+import { normalizePublicationDraft, parseStoredJson, publicationCustomValues } from '@/catalog/publicationFields'
 import '@/scss/pages/NewPublicationPage.scss'
 
 const publishSteps = [
@@ -159,7 +159,7 @@ export default function NewPublicationPage() {
         if (!response.ok) throw new Error('Draft unavailable')
         const payload = await response.json()
         if (!controller.signal.aborted) {
-          setPublicationDraft({ ...emptyPublicationDraft, ...(payload.data || {}) })
+          setPublicationDraft(normalizePublicationDraft(payload.data, emptyPublicationDraft))
         }
         if (!controller.signal.aborted) {
           setPhotos((payload.assets || []).map((asset) => ({
@@ -877,7 +877,7 @@ export default function NewPublicationPage() {
                       ].map(([field, label, type]) => (
                         <label className="lixmar-publish__field" key={field}>
                           <span>{label}</span>
-                          <input type={type} min={type === 'number' ? '0.01' : undefined} step={field === 'packageWeightG' ? '1' : '0.01'} value={publicationDraft[field]} onChange={(event) => updateDraftField(field, event.target.value)} required />
+                          <input type={type} min={type === 'number' ? (field === 'packageWeightG' ? '1' : '0.01') : undefined} step={field === 'packageWeightG' ? '1' : '0.01'} value={publicationDraft[field]} onChange={(event) => updateDraftField(field, event.target.value)} required />
                         </label>
                       ))}
                     </div>

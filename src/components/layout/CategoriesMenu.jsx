@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaBars, FaChevronDown, FaChevronRight } from 'react-icons/fa6'
+import { categoryHref } from '@/catalog/categoryRoutes'
 import '@/scss/components/layout/CategoriesMenu.scss'
 
 const CATEGORIES_ENDPOINT = '/api/v1/public/catalog/categories'
-
-function buildCategoryHref(id) {
-  return `/productos?category_id=${encodeURIComponent(id)}`
-}
 
 function DesktopSubcategoryBranch({ category, onNavigate }) {
   const hasChildren = Array.isArray(category.children) && category.children.length > 0
@@ -15,7 +12,7 @@ function DesktopSubcategoryBranch({ category, onNavigate }) {
   return (
     <li className="categories-menu__subcategory-item">
       <Link
-        to={buildCategoryHref(category.id)}
+        to={categoryHref(category)}
         className="categories-menu__subcategory-link"
         onClick={onNavigate}
       >
@@ -41,7 +38,7 @@ function MobileCategoryBranch({ category, onNavigate }) {
     return (
       <li className="categories-menu__mobile-item">
         <Link
-          to={buildCategoryHref(category.id)}
+          to={categoryHref(category)}
           className="categories-menu__mobile-link"
           onClick={onNavigate}
         >
@@ -69,7 +66,7 @@ function MobileCategoryBranch({ category, onNavigate }) {
         <ul className="categories-menu__mobile-sublist">
           <li className="categories-menu__mobile-item">
             <Link
-              to={buildCategoryHref(category.id)}
+              to={categoryHref(category)}
               className="categories-menu__mobile-link categories-menu__mobile-link--all"
               onClick={onNavigate}
             >
@@ -222,7 +219,7 @@ export default function CategoriesMenu({ variant = 'desktop', onNavigate = () =>
                     return (
                       <li key={category.id}>
                         <Link
-                          to={buildCategoryHref(category.id)}
+                          to={categoryHref(category)}
                           className={`categories-menu__parent-link${isActive ? ' categories-menu__parent-link--active' : ''}`}
                           onMouseEnter={() => setActiveCategoryId(category.id)}
                           onFocus={() => setActiveCategoryId(category.id)}
@@ -255,7 +252,7 @@ export default function CategoriesMenu({ variant = 'desktop', onNavigate = () =>
                     </ul>
                   ) : (
                     <div className="categories-menu__empty-children">
-                      <Link to={buildCategoryHref(activeCategory.id)} onClick={() => setIsOpen(false)}>
+                      <Link to={categoryHref(activeCategory)} onClick={() => setIsOpen(false)}>
                         Explorar {activeCategory.name}
                       </Link>
                     </div>

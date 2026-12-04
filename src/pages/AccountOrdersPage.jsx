@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { accountRequest, formatMoney } from '@/account/accountApi'
+import { productHref } from '@/catalog/productRoutes'
 
 const statusLabels = {
   pending: 'Pendiente', paid: 'Pagada', shipped: 'Enviada', delivered: 'Entregada',
@@ -89,7 +90,7 @@ export default function AccountOrdersPage({ seller = false }) {
           <p>Cantidad: {line.quantity} · {seller ? order.buyer?.name || 'Comprador' : order.seller?.name || 'Vendedor'}</p>
           <strong>{formatMoney(line.subtotal, order.totals?.currency)}</strong>
         </div>
-        {line.product_id ? <Link className="lixmar-account__button lixmar-account__button--compact" to={'/producto/' + line.product_id}>Ver publicación</Link> : null}
+        {line.product_id ? <Link className="lixmar-account__button lixmar-account__button--compact" to={productHref({ id: line.product_id, title: line.product_title })}>Ver publicación</Link> : null}
       </article>)}
       <article className="lixmar-account__card">
         <h2>Entrega</h2>

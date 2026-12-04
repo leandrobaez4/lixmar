@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { DEFAULT_PRODUCT_IMAGE, useDefaultProductImage } from '@/catalog/productImage';
+import { productHref } from '@/catalog/productRoutes';
 import '@/scss/components/ui/ProductCard.scss';
 
 export default function ProductCard({
@@ -19,7 +20,7 @@ export default function ProductCard({
   const formatPrice = (val) => new Intl.NumberFormat('es-AR', { style: 'currency', currency, maximumSignificantDigits: 9 }).format(val);
 
   return (
-    <Link to={`/producto/${id}`} className="lixmar-card" style={{ textDecoration: 'none' }}>
+    <Link to={productHref({ id, title })} className="lixmar-card" style={{ textDecoration: 'none' }}>
       <div className="lixmar-card__image-wrapper">
         {(isFreeShipping || isFreeGift) && (
           <div className="lixmar-card__badges-top">

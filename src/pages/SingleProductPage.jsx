@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { addPublicCartItem } from '@/cart/publicCart'
-import { fetchProduct, fetchProducts } from '@/catalog/catalogApi'
+import { fetchProduct, fetchProducts, recordProductView } from '@/catalog/catalogApi'
+import { productHref } from '@/catalog/productRoutes'
 import { accountRequest } from '@/account/accountApi'
 import ProductReviews from '@/catalog/ProductReviews'
 import { useDefaultProductImage } from '@/catalog/productImage'
@@ -16,10 +17,11 @@ function productImages(product) {
 
 function productAttributes(product) {
   const values = product?.custom_values
+  const labels = product?.custom_field_labels
   if (values && !Array.isArray(values) && typeof values === 'object') {
     return Object.entries(values).filter(([, value]) => value !== null && value !== '').map(([name, value]) => ({
       id: name,
-      name: name.replace(/_/g, ' '),
+      name: labels?.[name] || name.replace(/_/g, ' '),
       value: String(value),
     }))
   }
@@ -30,8 +32,10 @@ function productAttributes(product) {
   })).filter((item) => item.value)
 }
 
-export default function SingleProductPage() {
-  const { id } = useParams()
+export default function SingleProductPage({ purchaseMode = false, productId = '' }) {
+  const { id: routeId } = useParams()
+  const id = String(productId || routeId || '')
+  const location = useLocation()
   const navigate = useNavigate()
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -58,7 +62,10 @@ export default function SingleProductPage() {
     setSelectedImage(0)
     setActiveTab('description')
     fetchProduct(id, controller.signal).then((payload) => {
-      if (!controller.signal.aborted) setProduct(payload.data)
+      if (!controller.signal.aborted) {
+        setProduct(payload.data)
+        recordProductView(payload.data.id, controller.signal).catch(() => {})
+      }
     }).catch((failure) => {
       if (!controller.signal.aborted) setError(failure.message)
     }).finally(() => {
@@ -66,6 +73,15 @@ export default function SingleProductPage() {
     })
     return () => controller.abort()
   }, [id])
+
+  useEffect(() => {
+    if (!product) return
+
+    const canonicalPath = productHref(product, { purchase: purchaseMode })
+    if (location.pathname !== canonicalPath) {
+      navigate({ pathname: canonicalPath, search: location.search, hash: location.hash }, { replace: true })
+    }
+  }, [location.hash, location.pathname, location.search, navigate, product, purchaseMode])
 
   useEffect(() => {
     if (!product?.category?.id) return undefined
@@ -184,7 +200,7 @@ export default function SingleProductPage() {
           {related.length > 0 && <section className="lix-recommendations" aria-label="Productos relacionados">
             <h2>También te puede interesar</h2>
             <div className="lix-recommendations-grid">
-              {related.map((item) => <Link key={item.id} to={`/producto/${item.id}`} className="lix-recommendation-card">
+              {related.map((item) => <Link key={item.id} to={productHref(item)} className="lix-recommendation-card">
                 <div className="lix-recommendation-card__visual">
                   {item.primary_image?.url ? <img src={item.primary_image.thumbnail_url || item.primary_image.url} alt="" loading="lazy" onError={useDefaultProductImage} />
                     : <span className="lix-product-placeholder--compact">{item.title}</span>}

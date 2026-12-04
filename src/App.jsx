@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route, useParams } from 'react-router-dom'
 import Layout from '@/components/layout/Layout'
 import HomePage from '@/pages/HomePage'
 import AboutPage from '@/pages/AboutPage'
@@ -30,6 +30,16 @@ import AddressesPage from '@/pages/AddressesPage'
 import AccountNotificationsPage from '@/pages/AccountNotificationsPage'
 import AccountSecurityPage from '@/pages/AccountSecurityPage'
 import AccountMessagesPage from '@/pages/AccountMessagesPage'
+import { productIdFromPath } from '@/catalog/productRoutes'
+
+function FriendlyProductRoute({ purchaseMode = false }) {
+  const { productPath = '' } = useParams()
+  const productId = productIdFromPath(productPath)
+
+  return productId
+    ? <SingleProductPage productId={productId} purchaseMode={purchaseMode} />
+    : <NotFoundPage />
+}
 
 export default function App() {
   return (
@@ -45,8 +55,10 @@ export default function App() {
         <Route path="/registro" element={<RegistrationPage />} />
         <Route path="/registro/resultado" element={<RegistrationResultPage />} />
         <Route path="/productos" element={<ProductsPage />} />
+        <Route path="/productos/:categorySlug" element={<ProductsPage />} />
         <Route path="/buscar" element={<SearchResultsPage />} />
         <Route path="/producto/:id" element={<SingleProductPage />} />
+        <Route path="/:productSlug/p/:id" element={<SingleProductPage />} />
         <Route path="/checkout/lista" element={<CheckoutListPage />} />
         <Route path="/pasos" element={<Navigate to="/checkout/lista" replace />} />
         <Route path="/ofertas" element={<Navigate to="/productos" replace />} />
@@ -54,7 +66,9 @@ export default function App() {
           <Route element={<RequireSellerPublication />}>
             <Route path="/vender" element={<NewPublicationPage />} />
           </Route>
-          <Route path="/producto/:id/comprar" element={<SingleProductPage />} />
+          <Route path="/producto/:id/comprar" element={<SingleProductPage purchaseMode />} />
+          <Route path="/:productSlug/p/:id/comprar" element={<SingleProductPage purchaseMode />} />
+          <Route path="/comprar/:productPath" element={<FriendlyProductRoute purchaseMode />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/pago" element={<PaymentPage />} />
           <Route element={<AccountLayout />}>
@@ -75,6 +89,7 @@ export default function App() {
           </Route>
           <Route path="/suscripcion" element={<SubscriptionPage />} />
         </Route>
+        <Route path="/:productPath" element={<FriendlyProductRoute />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

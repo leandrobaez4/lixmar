@@ -8,6 +8,17 @@ export function parseStoredJson(value, fallback) {
   }
 }
 
+export function normalizePublicationDraft(data, defaults) {
+  const draft = { ...defaults, ...(data && typeof data === 'object' ? data : {}) }
+  for (const [field, fallback] of Object.entries(defaults)) {
+    if (draft[field] === null || draft[field] === undefined) draft[field] = fallback
+  }
+  if (!draft.customValues || typeof draft.customValues !== 'object' || Array.isArray(draft.customValues)) {
+    draft.customValues = {}
+  }
+  return draft
+}
+
 export function publicationCustomValues(fields, storedValues = {}) {
   return fields.flatMap((field) => {
     const value = storedValues[field.custom_field_id]

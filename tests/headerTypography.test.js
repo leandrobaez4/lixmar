@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const headerStyles = readFileSync(new URL('../src/scss/components/layout/Header.scss', import.meta.url), 'utf8')
 
-test('desktop user menu matches the unchanged navigation typography', () => {
+test('desktop user menu matches the 14px navigation typography', () => {
   const navigationTypography = headerStyles.match(
     /\.nav-btn-categorias,\s*\.fravega-link,\s*\.user-link,\s*\.header-ml__account-link\s*\{([^}]*)\}/,
   )?.[1]
@@ -18,7 +18,7 @@ test('desktop user menu matches the unchanged navigation typography', () => {
   for (const declaration of [
     /color:\s*var\(--header-text\);/,
     /font-family:\s*inherit;/,
-    /font-size:\s*11px;/,
+    /font-size:\s*14px;/,
     /font-weight:\s*400;/,
     /line-height:\s*1;/,
     /text-decoration:\s*none;/,

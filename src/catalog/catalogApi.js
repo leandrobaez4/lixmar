@@ -33,6 +33,14 @@ export async function fetchProducts(params = {}, signal) {
   return payload
 }
 
+export async function fetchRecommendations(signal) {
+  const payload = await catalogJson('/api/v1/catalog/recommendations', signal)
+  if (!Array.isArray(payload.data) || !payload.data.every(validProduct)) {
+    throw new Error('La respuesta de recomendaciones no tiene el formato esperado.')
+  }
+  return payload
+}
+
 export async function fetchCategories(signal) {
   const payload = await catalogJson('/api/v1/public/catalog/categories', signal)
   if (!Array.isArray(payload.data)) throw new Error('La respuesta de categorías no tiene el formato esperado.')
@@ -43,10 +51,30 @@ function validCategoryFilter(filter) {
   return filter && Number.isInteger(Number(filter.id)) && Number(filter.id) > 0
     && typeof filter.name === 'string' && filter.name.trim() !== ''
     && typeof filter.code === 'string' && filter.code.trim() !== ''
-    && ['select', 'number', 'boolean'].includes(filter.type)
+    && ['select', 'number', 'boolean', 'text'].includes(filter.type)
+    && (filter.selection_mode === undefined
+      || (filter.type === 'select' && ['single', 'multiple'].includes(filter.selection_mode)))
     && Array.isArray(filter.options)
     && filter.options.every((option) => Number.isInteger(Number(option.id))
       && Number(option.id) > 0 && typeof option.value === 'string')
+}
+
+const CATEGORY_CONDITION_CODES = new Set(['condition', 'estado', 'condicion'])
+const CATEGORY_PRICE_CODES = new Set(['price', 'precio'])
+
+function hasCategoryFilterCode(filters, codes) {
+  return Array.isArray(filters) && filters.some((filter) => (
+    typeof filter?.code === 'string'
+    && codes.has(filter.code.trim().toLowerCase())
+  ))
+}
+
+export function hasCategoryConditionFilter(filters) {
+  return hasCategoryFilterCode(filters, CATEGORY_CONDITION_CODES)
+}
+
+export function hasCategoryPriceFilter(filters) {
+  return hasCategoryFilterCode(filters, CATEGORY_PRICE_CODES)
 }
 
 export async function fetchCategoryFilters(categoryId, signal) {
@@ -71,6 +99,17 @@ export async function fetchProduct(id, signal) {
   return payload
 }
 
+export async function recordProductView(id, signal) {
+  const response = await fetch(`/api/v1/catalog/products/${encodeURIComponent(id)}/view`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source: 'browse' }),
+    signal,
+  })
+  if (!response.ok) throw new Error('No se pudo registrar la visita.')
+}
+
 export function productCardProps(product) {
   return {
     id: product.id,
@@ -85,6 +124,7 @@ export function categoryCardProps(category) {
   return {
     id: category.id,
     name: category.name,
+    slug: typeof category.slug === 'string' ? category.slug : '',
     image: category.assets?.banner?.url || category.assets?.logo?.url || null,
   }
 }

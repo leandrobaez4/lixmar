@@ -4,7 +4,7 @@ import { getPublicSession, verifyPublicSession } from './publicSession'
 
 export default function RequirePublicSession() {
   const location = useLocation()
-  const [verified, setVerified] = useState(() => Boolean(getPublicSession()))
+  const [verified, setVerified] = useState(() => getPublicSession() ? true : null)
 
   useEffect(() => {
     if (getPublicSession()) {

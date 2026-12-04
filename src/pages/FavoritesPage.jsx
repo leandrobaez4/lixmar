@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FiHeart } from 'react-icons/fi'
 import { accountRequest } from '@/account/accountApi'
 import { DEFAULT_PRODUCT_IMAGE, useDefaultProductImage } from '@/catalog/productImage'
+import { productHref } from '@/catalog/productRoutes'
 import '@/scss/pages/Favorites.scss'
 
 function money(product) {
@@ -24,11 +25,11 @@ function FavoriteCard({ product, busy, lists, onRemove, onAddToList, onOpenLists
   }
 
   return <article className="lixmar-favorites__card">
-    <Link className="lixmar-favorites__image" to={`/producto/${product.id}`} aria-label={`Ver ${product.title}`}>
+    <Link className="lixmar-favorites__image" to={productHref(product)} aria-label={`Ver ${product.title}`}>
       <img src={product.primary_image?.thumbnail_url || product.primary_image?.url || DEFAULT_PRODUCT_IMAGE} alt="" loading="lazy" onError={useDefaultProductImage} />
     </Link>
     <div className="lixmar-favorites__details">
-      <Link className="lixmar-favorites__title" to={`/producto/${product.id}`}>{product.title}</Link>
+      <Link className="lixmar-favorites__title" to={productHref(product)}>{product.title}</Link>
       <strong className="lixmar-favorites__price">{money(product)}</strong>
       {shippingIsFree && <span className="lixmar-favorites__shipping">Envío gratis</span>}
       <div className="lixmar-favorites__actions">
@@ -196,7 +197,7 @@ export default function FavoritesPage() {
     {error && <div className="lixmar-account__status lixmar-account__status--error" role="alert"><p>{error}</p><button type="button" onClick={() => setRetry((count) => count + 1)}>Reintentar</button></div>}
     {notice && <p className="lixmar-account__status" role="status">{notice}</p>}
     <div role="tabpanel" id="favorites-panel" aria-labelledby="favorites-tab" hidden={activeTab !== 'favorites'}>
-      {!loading && products.length === 0 && <p className="lixmar-account__empty">No guardaste productos todavía. <Link to="/productos">Explorar catálogo</Link></p>}
+      {!loading && products.length === 0 && <p className="lixmar-account__empty">No guardaste productos todavía.</p>}
       {!loading && products.length > 0 && <div className="lixmar-favorites__items">
         {products.map((product) => <FavoriteCard key={product.id} product={product} lists={lists} busy={busyId === product.id} onRemove={removeFavorite} onAddToList={addToList} onOpenLists={() => setActiveTab('lists')} />)}
       </div>}

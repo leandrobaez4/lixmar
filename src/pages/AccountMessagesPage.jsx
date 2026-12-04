@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { accountRequest } from '@/account/accountApi'
+import { productHref } from '@/catalog/productRoutes'
 import { getPublicSession } from '@/auth/publicSession'
 
 function messageDate(value) {
@@ -127,7 +128,7 @@ export default function AccountMessagesPage() {
         {!selectedId ? <p className="lixmar-account__empty">Elegí una conversación para leer y responder.</p> : null}
         {selectedId && loadingMessages ? <p className="lixmar-account__status" role="status">Cargando mensajes…</p> : null}
         {selectedId && !loadingMessages && conversation ? <>
-          <header className="lixmar-account__thread-heading"><h2>{other?.name || 'Usuario LIXMAR'}</h2>{conversation.product ? <Link to={`/producto/${conversation.product.id}`}>{conversation.product.title}</Link> : null}</header>
+          <header className="lixmar-account__thread-heading"><h2>{other?.name || 'Usuario LIXMAR'}</h2>{conversation.product ? <Link to={productHref(conversation.product)}>{conversation.product.title}</Link> : null}</header>
           {nextCursor ? <button className="lixmar-account__button lixmar-account__button--secondary" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Cargando…' : 'Cargar mensajes anteriores'}</button> : null}
           <div className="lixmar-account__message-list" aria-live="polite">
             {orderedMessages.length === 0 ? <p>Esta conversación todavía no tiene mensajes.</p> : null}

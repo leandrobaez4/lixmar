@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { accountRequest, formatMoney } from '@/account/accountApi'
+import { productHref } from '@/catalog/productRoutes'
 
 const statusLabels = {
   draft: 'Borrador', pending_review: 'En revisión', active: 'Activa',
@@ -69,7 +70,7 @@ export default function SellerProductsPage() {
             <strong>{formatMoney(product.price, product.currency)}</strong>
             {product.rejection_reason ? <p role="status">Motivo de rechazo: {product.rejection_reason}</p> : null}
           </div>
-          {product.status === 'active' ? <Link className="lixmar-account__button lixmar-account__button--compact" to={'/producto/' + product.id}>Ver publicación</Link> : null}
+          {product.status === 'active' ? <Link className="lixmar-account__button lixmar-account__button--compact" to={productHref(product)}>Ver publicación</Link> : null}
         </article>)}
       </div>
       {meta.last_page > 1 ? <nav className="lixmar-account__pagination" aria-label="Páginas de publicaciones">

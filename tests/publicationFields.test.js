@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseStoredJson, publicationCustomValues } from '../src/catalog/publicationFields.js'
+import { normalizePublicationDraft, parseStoredJson, publicationCustomValues } from '../src/catalog/publicationFields.js'
+
+test('restores empty draft fields after Laravel converts blank values to null', () => {
+  const defaults = { title: '', price: '', customValues: {}, currentStep: 1 }
+  assert.deepEqual(normalizePublicationDraft({ title: null, price: null, customValues: [], currentStep: 2 }, defaults), {
+    title: '', price: '', customValues: {}, currentStep: 2,
+  })
+  assert.deepEqual(normalizePublicationDraft({ title: 'Teléfono QA', customValues: { 8: '31' } }, defaults), {
+    title: 'Teléfono QA', price: '', customValues: { 8: '31' }, currentStep: 1,
+  })
+})
 
 test('draft values keep complex category fields without losing false', () => {
   const fields = [
